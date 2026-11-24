@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Autômato Celular · WebGL2 — DCC063 LFA</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div class="app-shell" id="appShell">
+    <aside class="sidebar" aria-label="Painel de controle da simulação">
+      <header class="sidebar-header">
+        <div class="title-block">
+          <h1>Autômato Celular · WebGL2</h1>
+          <p class="subtitle">DCC063 — LFA · Tema 2</p>
+        </div>
+        <button type="button" id="btnTheory" class="btn btn-theory" aria-haspopup="dialog">
+          Teoria LFA
+        </button>
+      </header>
+
+      <div class="sidebar-sections">
+        <section class="panel-section" aria-labelledby="secExecucao">
+          <h2 id="secExecucao">Execução</h2>
+          <div class="btn-grid-2">
+            <button type="button" id="btnPlayPause" class="btn btn-primary" aria-pressed="true" title="Iniciar ou pausar (Espaço)">
+              <span id="playPauseLabel">Pausar</span>
+              <kbd>Espaço</kbd>
+            </button>
+            <button type="button" id="btnStep" class="btn" title="Avançar 1 geração (S)">
+              <span>+1 Geração</span>
+              <kbd>S</kbd>
+            </button>
+            <button type="button" id="btnClear" class="btn" title="Limpar todas as células (C)">
+              <span>Limpar</span>
+              <kbd>C</kbd>
+            </button>
+            <button type="button" id="btnRandom" class="btn" title="Preencher grade aleatoriamente (R)">
+              <span>Aleatório</span>
+              <kbd>R</kbd>
+            </button>
+          </div>
+
+          <div class="field-group">
+            <div class="field-label-row">
+              <label for="speedRange">Velocidade</label>
+              <output id="speedValue" for="speedRange" class="mono-value">18 gen/s</output>
+            </div>
+            <input type="range" id="speedRange" min="1" max="60" step="1" value="18" />
+          </div>
+        </section>
+
+        <section class="panel-section" aria-labelledby="secAutomato">
+          <h2 id="secAutomato">Autômato</h2>
+
+          <div class="field-group">
+            <label for="rulePresetSelect">Regra (Preset)</label>
+            <select id="rulePresetSelect"></select>
+            <p id="ruleDescription" class="field-hint"></p>
+          </div>
+
+          <div class="field-group">
+            <label for="ruleCustomInput">Regra Customizada (B/S)</label>
+            <div class="input-row">
+              <input
+                type="text"
+                id="ruleCustomInput"
+                class="mono-input"
+                value="B3/S23"
+                placeholder="Ex: B3/S23"
+                autocomplete="off"
+                spellcheck="false"
+              />
+              <button type="button" id="btnApplyRule" class="btn">Aplicar</button>
+            </div>
+            <p id="ruleFeedback" class="validation-msg" role="status" aria-live="polite"></p>
+          </div>
+
+          <div class="field-group">
+            <label for="gridSizeSelect">Tamanho da Grade</label>
+            <select id="gridSizeSelect">
+              <option value="128">128 × 128</option>
+              <option value="256" selected>256 × 256</option>
+              <option value="512">512 × 512</option>
+              <option value="1024">1024 × 1024</option>
+            </select>
+          </div>
+
+          <div class="field-group">
+            <span class="field-label" id="wrapModeLabel">Fronteira</span>
+            <div class="segmented-2" role="group" aria-labelledby="wrapModeLabel">
+              <button type="button" class="btn btn-segment is-active" data-wrap="toroidal" aria-pressed="true">
+                Toroidal
+              </button>
+              <button type="button" class="btn btn-segment" data-wrap="fixed" aria-pressed="false">
+                Fixa
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel-section" aria-labelledby="secFerramentas">
+          <h2 id="secFerramentas">Ferramentas &amp; Presets</h2>
+
+          <div class="field-group">
+            <span class="field-label" id="toolModeLabel">Modo do Cursor</span>
+            <div class="segmented-grid-2" role="group" aria-labelledby="toolModeLabel">
+              <button type="button" class="btn btn-segment is-active" data-tool="draw" aria-pressed="true">
+                Desenhar
+              </button>
+              <button type="button" class="btn btn-segment" data-tool="erase" aria-pressed="false">
+                Apagar
+              </button>
+              <button type="button" class="btn btn-segment" data-tool="pan" aria-pressed="false">
+                Mover
+              </button>
+              <button type="button" class="btn btn-segment" data-tool="stamp" aria-pressed="false">
+                Carimbar Preset
+              </button>
+            </div>
+            <p id="toolStatusHint" class="field-hint">
+              Arraste com botão direito/meio ou <kbd>Shift</kbd>+arraste para mover; roda do mouse faz zoom.
+            </p>
+          </div>
+
+          <div class="field-group">
+            <label for="patternPresetSelect">Preset</label>
+            <select id="patternPresetSelect"></select>
+            <p id="patternDescription" class="field-hint"></p>
+          </div>
+
+          <button type="button" id="btnCenterPreset" class="btn btn-full">
+            Centralizar Preset
+          </button>
+        </section>
+
+        <section class="panel-section" aria-labelledby="secVisualizacao">
+          <h2 id="secVisualizacao">Visualização</h2>
+
+          <div class="checkbox-stack">
+            <label class="checkbox-row">
+              <input type="checkbox" id="chkTrail" />
+              <span>Rastro de células</span>
+            </label>
+            <label class="checkbox-row">
+              <input type="checkbox" id="chkGrid" />
+              <span>Linhas de grade</span>
+            </label>
+            <label class="checkbox-row">
+              <input type="checkbox" id="chkInvert" />
+              <span>Inverter cores (P&amp;B)</span>
+            </label>
+          </div>
+
+          <button type="button" id="btnResetCamera" class="btn btn-full">
+            Resetar câmera
+          </button>
+        </section>
+      </div>
+    </aside>
+
+    <main class="viewport" id="viewport">
+      <div class="canvas-stage" id="canvasStage">
+        <canvas id="automatonCanvas" aria-label="Grade do Autômato Celular"></canvas>
+        <canvas id="overlayCanvas" class="overlay-canvas" aria-hidden="true"></canvas>
+
+        <div id="webglFallback" class="webgl-fallback" hidden role="alert">
+          <div class="fallback-card">
+            <h2>WebGL2 Indisponível</h2>
+            <p>
+              Este simulador executa o autômato celular paralelamente em GPU utilizando
+              <strong>WebGL2</strong>, mas seu navegador ou dispositivo não habilitou um
+              contexto WebGL2 compatível.
+            </p>
+            <p class="fallback-hint">
+              Verifique se a aceleração de hardware está ativa ou tente um navegador moderno
+              (Chrome, Firefox, Edge ou Safari atualizado).
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <footer class="hud" aria-label="Telemetria do autômato">
+        <div class="hud-item">
+          <span class="hud-label">Geração</span>
+          <span class="hud-value" id="hudGeneration">0</span>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label">Células Vivas</span>
+          <span class="hud-value" id="hudAlive">0</span>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label">FPS</span>
+          <span class="hud-value" id="hudFps">0</span>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label">Regra</span>
+          <span class="hud-value" id="hudRule">B3/S23</span>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label">Grade</span>
+          <span class="hud-value" id="hudGrid">256×256</span>
+        </div>
+        <div class="hud-item hud-item-cursor">
+          <span class="hud-label">Cursor</span>
+          <span class="hud-value" id="hudCursor">fora</span>
+        </div>
+      </footer>
+    </main>
+  </div>
+
+  <div id="theoryModalRoot"></div>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
