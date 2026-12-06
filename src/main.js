@@ -4,7 +4,7 @@ import { Camera } from './ui/camera.js';
 import { createControls } from './ui/controls.js';
 import { createTheoryModal } from './ui/theoryModal.js';
 
-const INITIAL_GRID_SIZE = 256;
+const INITIAL_GRID_SIZE = 64;
 const INITIAL_RULE = 'B3/S23';
 const INITIAL_WRAP_MODE = 'toroidal';
 const INITIAL_SPEED_GEN_PER_SEC = 18;
@@ -82,12 +82,12 @@ function initApp() {
   const camera = new Camera({
     centerX: INITIAL_GRID_SIZE / 2,
     centerY: INITIAL_GRID_SIZE / 2,
-    pixelsPerCell: 6,
+    pixelsPerCell: 8,
   });
 
   const visualOptions = {
     showTrail: false,
-    showGrid: false,
+    showGrid: true,
     invertColors: false,
   };
 
@@ -120,7 +120,7 @@ function initApp() {
     engine.render(camera.getState(), visualOptions);
   }
 
-  // Stamp Gosper Glider Gun at grid center and frame it cleanly on open
+  // Stamp Gosper Glider Gun at grid center and frame the 64x64 grid cleanly on open
   const initialPreset = getPresetById('gosper_glider_gun') || PATTERN_PRESETS[0];
   if (initialPreset) {
     engine.stampPreset(initialPreset, INITIAL_GRID_SIZE / 2, INITIAL_GRID_SIZE / 2);
@@ -128,11 +128,11 @@ function initApp() {
 
   const initialRect = canvas.getBoundingClientRect();
   if (initialRect.width > 0 && initialRect.height > 0) {
-    camera.focusArea(INITIAL_GRID_SIZE / 2, INITIAL_GRID_SIZE / 2, 96, initialRect);
+    camera.fitGrid(INITIAL_GRID_SIZE, initialRect);
   } else {
     requestAnimationFrame(() => {
       const rect = canvas.getBoundingClientRect();
-      camera.focusArea(INITIAL_GRID_SIZE / 2, INITIAL_GRID_SIZE / 2, 96, rect);
+      camera.fitGrid(INITIAL_GRID_SIZE, rect);
       renderScene();
       controls.renderOverlay();
     });
@@ -143,8 +143,7 @@ function initApp() {
     overlayCanvas,
     camera,
     getGridSize: () => engine.gridSize,
-    getWrapMode: () => engine.wrapMode,
-    getVisualOptions: () => visualOptions,
+    isCellAlive: (x, y) => engine.isCellAlive(x, y),
     isModalOpen: () => theoryModal.isOpen(),
     callbacks: {
       onTogglePlay: () => {
@@ -183,13 +182,6 @@ function initApp() {
       onSpeedChange: (newSpeed) => {
         speedGenPerSec = Math.max(1, Math.min(60, newSpeed));
       },
-      onApplyRule: (ruleStr) => {
-        const result = engine.setRule(ruleStr);
-        if (result.valid) {
-          updateMetadataHud();
-        }
-        return result;
-      },
       onGridSizeChange: (newSize) => {
         engine.resizeGrid(newSize);
         stepAccumulator = 0;
@@ -198,9 +190,6 @@ function initApp() {
         updateGenerationHud();
         refreshAliveCount(true);
         renderScene();
-      },
-      onWrapModeChange: (mode) => {
-        engine.setWrapMode(mode);
       },
       onSetCells: (cells, alive) => {
         engine.setCells(cells, alive);

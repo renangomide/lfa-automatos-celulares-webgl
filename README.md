@@ -1,6 +1,6 @@
 # Autômato Celular · WebGL2 (DCC063 — LFA)
 
-Implementação prática do **Tema 2** da disciplina **DCC063 — Linguagens Formais e Autômatos** (UFJF): mecanismo de execução de Autômatos Celulares 2D inteiramente na GPU em **JavaScript (ES Modules) + WebGL2 nativo** (sem dependências externas), utilizando as regras do **Game of Life (`B3/S23`)** como padrão e suporte configurável a outras regras *Life-like*.
+Implementação prática do **Tema 2** da disciplina **DCC063 — Linguagens Formais e Autômatos** (UFJF): mecanismo de execução de Autômatos Celulares 2D inteiramente na GPU em **JavaScript (ES Modules) + WebGL2 nativo** (sem dependências externas), seguindo as regras do **Game of Life (`B3/S23`)** em malha toroidal configurável de `16×16` até `1024×1024` (abertura padrão em `64×64` com linhas de grade ativas).
 
 ## Equipe
 
@@ -79,20 +79,21 @@ Valida o parser de regras `B.../S...`, integridade dos presets, padrões clássi
 ## 4. Estrutura do projeto e atalhos
 
 ```text
-├── index.html               # Interface principal e botão do painel teórico (Teoria LFA)
+├── index.html               # Interface simplificada e botão do painel teórico (Teoria LFA)
 ├── css/styles.css           # Tema minimalista P&B em alto contraste
 ├── src/
-│   ├── main.js              # Loop principal (requestAnimationFrame) e inicialização
-│   ├── engine/              # Regras B/S, presets, shaders WebGL2 (ping-pong) e referência CPU
-│   └── ui/                  # Câmera (zoom/pan), controles de edição e modal teórico de LFA
+│   ├── main.js              # Loop principal (requestAnimationFrame) e inicialização (64×64)
+│   ├── engine/              # Motor WebGL2 (ping-pong FBO), presets, regras B/S e referência CPU
+│   └── ui/                  # Câmera (zoom/pan), controles inteligentes e modal teórico de LFA
 └── tests/automaton.test.js  # Suíte de testes automatizados (node --test)
 ```
 
-### Atalhos rápidos na interface
+### Controles e atalhos
 
+- **Clique esquerdo (clicar/arrastar):** desenha se a célula inicial estiver morta, ou apaga se estiver viva
+- **Botão direito** ou `Shift + arraste`: mover câmera (Pan)
+- **Roda do mouse:** zoom centrado no cursor
 - `Espaço`: Iniciar / Pausar simulação
 - `S`: Avançar `+1 Geração`
 - `C`: Limpar a grade
 - `R`: Preencher aleatoriamente
-- **Roda do mouse**: Zoom centrado no cursor
-- **Botão direito / meio** ou `Shift + arraste`: Mover câmera (Pan)

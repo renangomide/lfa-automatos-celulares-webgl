@@ -193,7 +193,13 @@ function createMockWebGL2Env() {
         const tex = fboAttachments.get(boundFbo.id);
         const entry = tex ? texturesData.get(tex.id) : null;
         if (entry && entry.pixels) {
-          out.set(entry.pixels);
+          for (let py = 0; py < height; py++) {
+            for (let px = 0; px < width; px++) {
+              const srcIdx = ((y + py) * entry.width + (x + px)) * 4;
+              const dstIdx = (py * width + px) * 4;
+              out.set(entry.pixels.subarray(srcIdx, srcIdx + 4), dstIdx);
+            }
+          }
         }
       }
     },
@@ -534,6 +540,10 @@ test('WebGLAutomatonEngine valida WebGL2 ausente e gerencia estado/FBO/regras', 
   const block = getPresetById('block');
   engine.stampPreset(block, 0, 0); // em toroidal 16x16: offset (1,1) -> (-1..0, -1..0) -> (15..0, 15..0)
   assert.equal(engine.countAliveCells(), 4);
+  assert.equal(engine.isCellAlive(0, 0), true);
+  assert.equal(engine.isCellAlive(5, 5), false);
+  assert.equal(engine.isCellAlive(-1, 0), false);
+  assert.equal(engine.isCellAlive(16, 0), false);
   assert.deepEqual(
     subImageCalls.map((c) => [c.x, c.y]),
     [

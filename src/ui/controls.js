@@ -1,4 +1,3 @@
-import { RULE_PRESETS } from '../engine/rules.js';
 import { PATTERN_PRESETS, getPresetById } from '../engine/presets.js';
 
 /**
@@ -71,15 +70,14 @@ function computeWheelZoomFactor(event) {
 }
 
 /**
- * Binds all sidebar controls, keyboard shortcuts, and canvas pointer/wheel interactions.
+ * Binds sidebar controls, keyboard shortcuts, and canvas pointer/wheel interactions.
  *
  * @param {{
  *   canvas: HTMLCanvasElement,
  *   overlayCanvas: HTMLCanvasElement,
  *   camera: import('./camera.js').Camera,
  *   getGridSize: () => number,
- *   getWrapMode: () => 'toroidal' | 'fixed',
- *   getVisualOptions: () => { showTrail: boolean, showGrid: boolean, invertColors: boolean },
+ *   isCellAlive: (x: number, y: number) => boolean,
  *   isModalOpen: () => boolean,
  *   callbacks: {
  *     onTogglePlay: () => void,
@@ -87,12 +85,10 @@ function computeWheelZoomFactor(event) {
  *     onClear: () => void,
  *     onRandomize: () => void,
  *     onSpeedChange: (speed: number) => void,
- *     onApplyRule: (ruleStr: string) => { valid: boolean, normalized?: string, error?: string },
  *     onGridSizeChange: (newSize: number) => void,
- *     onWrapModeChange: (mode: 'toroidal' | 'fixed') => void,
  *     onSetCells: (cells: Array<[number, number]>, alive: boolean) => void,
  *     onStampPreset: (preset: object, centerX: number, centerY: number) => void,
- *     onVisualOptionChange: (partial: { showTrail?: boolean, showGrid?: boolean, invertColors?: boolean }) => void,
+ *     onVisualOptionChange: (partial: { showGrid?: boolean }) => void,
  *     onResetCamera: () => void
  *   }
  * }} config
@@ -102,8 +98,7 @@ export function createControls({
   overlayCanvas,
   camera,
   getGridSize,
-  getWrapMode,
-  getVisualOptions,
+  isCellAlive,
   isModalOpen,
   callbacks,
 }) {
@@ -115,25 +110,15 @@ export function createControls({
     btnRandom: document.getElementById('btnRandom'),
     speedRange: document.getElementById('speedRange'),
     speedValue: document.getElementById('speedValue'),
-    rulePresetSelect: document.getElementById('rulePresetSelect'),
-    ruleDescription: document.getElementById('ruleDescription'),
-    ruleCustomInput: document.getElementById('ruleCustomInput'),
-    btnApplyRule: document.getElementById('btnApplyRule'),
-    ruleFeedback: document.getElementById('ruleFeedback'),
     gridSizeSelect: document.getElementById('gridSizeSelect'),
-    wrapButtons: Array.from(document.querySelectorAll('[data-wrap]')),
-    toolButtons: Array.from(document.querySelectorAll('[data-tool]')),
     patternPresetSelect: document.getElementById('patternPresetSelect'),
     patternDescription: document.getElementById('patternDescription'),
     btnCenterPreset: document.getElementById('btnCenterPreset'),
-    chkTrail: document.getElementById('chkTrail'),
     chkGrid: document.getElementById('chkGrid'),
-    chkInvert: document.getElementById('chkInvert'),
     btnResetCamera: document.getElementById('btnResetCamera'),
     hudCursor: document.getElementById('hudCursor'),
   };
 
-  let activeTool = 'draw';
   let selectedPresetId = 'gosper_glider_gun';
   let hoverCell = null;
 
@@ -142,19 +127,6 @@ export function createControls({
   let lastClientX = 0;
   let lastClientY = 0;
   let lastCell = null;
-
-  // Populate Rule Presets
-  for (const preset of RULE_PRESETS) {
-    const option = document.createElement('option');
-    option.value = preset.rule;
-    option.textContent = `${preset.name} (${preset.rule})`;
-    dom.rulePresetSelect.appendChild(option);
-  }
-  const customRuleOption = document.createElement('option');
-  customRuleOption.value = '__custom__';
-  customRuleOption.textContent = 'Regra customizada';
-  customRuleOption.hidden = true;
-  dom.rulePresetSelect.appendChild(customRuleOption);
 
   // Populate Pattern Presets
   for (const pattern of PATTERN_PRESETS) {
@@ -170,19 +142,6 @@ export function createControls({
     dom.patternPresetSelect.value = selectedPresetId;
   }
 
-  function updateRuleHint(ruleStr) {
-    const match = RULE_PRESETS.find((item) => item.rule === ruleStr);
-    if (match) {
-      dom.rulePresetSelect.value = match.rule;
-      customRuleOption.hidden = true;
-      dom.ruleDescription.textContent = match.description;
-    } else {
-      customRuleOption.hidden = false;
-      dom.rulePresetSelect.value = '__custom__';
-      dom.ruleDescription.textContent = `Regra personalizada ativa: ${ruleStr}.`;
-    }
-  }
-
   function updatePatternDescription() {
     const preset = getPresetById(selectedPresetId);
     if (!preset) {
@@ -192,40 +151,8 @@ export function createControls({
     dom.patternDescription.textContent = `${preset.category} · ${preset.width}×${preset.height} — ${preset.description}`;
   }
 
-  function setRuleFeedback(message, status) {
-    dom.ruleFeedback.textContent = message;
-    dom.ruleFeedback.classList.remove('is-valid', 'is-invalid');
-    dom.ruleCustomInput.classList.remove('is-valid', 'is-invalid');
-    if (status === 'valid') {
-      dom.ruleFeedback.classList.add('is-valid');
-      dom.ruleCustomInput.classList.add('is-valid');
-    } else if (status === 'invalid') {
-      dom.ruleFeedback.classList.add('is-invalid');
-      dom.ruleCustomInput.classList.add('is-invalid');
-    }
-  }
-
   function updateCursorStyle() {
-    canvas.dataset.cursor = dragAction === 'pan' ? 'grabbing' : activeTool;
-  }
-
-  function setActiveTool(tool) {
-    activeTool = tool;
-    for (const button of dom.toolButtons) {
-      const isMatch = button.dataset.tool === tool;
-      button.classList.toggle('is-active', isMatch);
-      button.setAttribute('aria-pressed', String(isMatch));
-    }
-    updateCursorStyle();
-    renderOverlay();
-  }
-
-  function setWrapModeUI(mode) {
-    for (const button of dom.wrapButtons) {
-      const isMatch = button.dataset.wrap === mode;
-      button.classList.toggle('is-active', isMatch);
-      button.setAttribute('aria-pressed', String(isMatch));
-    }
+    canvas.dataset.cursor = dragAction === 'pan' ? 'grabbing' : 'draw';
   }
 
   function setRunningUI(isRunning) {
@@ -244,7 +171,7 @@ export function createControls({
   }
 
   /**
-   * Renders lightweight cursor highlights and preset stamp previews onto overlayCanvas.
+   * Renders lightweight cursor highlight onto overlayCanvas at zoomed scales.
    */
   function renderOverlay() {
     if (!overlayCanvas) {
@@ -276,67 +203,14 @@ export function createControls({
       return;
     }
 
-    const { invertColors } = getVisualOptions();
-    const strokeColor = invertColors ? 'rgba(12, 12, 12, 0.72)' : 'rgba(255, 255, 255, 0.78)';
-    const fillColor = invertColors ? 'rgba(12, 12, 12, 0.25)' : 'rgba(255, 255, 255, 0.28)';
     const cellPx = camera.pixelsPerCell;
-
-    if (activeTool === 'stamp') {
-      const preset = getPresetById(selectedPresetId);
-      if (!preset) {
-        return;
-      }
-
-      const startX = Math.floor(hoverCell.x) - Math.floor((preset.width ?? 0) / 2);
-      const startY = Math.floor(hoverCell.y) - Math.floor((preset.height ?? 0) / 2);
-      const topLeft = camera.worldToLocal(startX, startY, rect);
-      const boxW = Math.max(2, preset.width * cellPx);
-      const boxH = Math.max(2, preset.height * cellPx);
-
-      ctx.save();
-      ctx.strokeStyle = strokeColor;
-      ctx.lineWidth = 1;
-      ctx.setLineDash([4, 3]);
-      ctx.strokeRect(topLeft.x + 0.5, topLeft.y + 0.5, boxW, boxH);
-      ctx.setLineDash([]);
-
-      ctx.fillStyle = fillColor;
-      const toroidal = getWrapMode() === 'toroidal';
-      for (const [cx, cy] of preset.cells) {
-        let gx = startX + cx;
-        let gy = startY + cy;
-        if (toroidal) {
-          gx = ((gx % gridSize) + gridSize) % gridSize;
-          gy = ((gy % gridSize) + gridSize) % gridSize;
-        } else if (!isInsideGrid(gx, gy, gridSize)) {
-          continue;
-        }
-        const pos = camera.worldToLocal(gx, gy, rect);
-        ctx.fillRect(pos.x, pos.y, Math.max(1, cellPx), Math.max(1, cellPx));
-      }
-      ctx.restore();
-      return;
-    }
-
-    if ((activeTool === 'draw' || activeTool === 'erase') && cellPx >= 5) {
+    if (cellPx >= 5) {
       const pos = camera.worldToLocal(hoverCell.x, hoverCell.y, rect);
       ctx.save();
-      ctx.strokeStyle = strokeColor;
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.78)';
       ctx.lineWidth = 1;
       ctx.strokeRect(pos.x + 0.5, pos.y + 0.5, Math.max(1, cellPx - 1), Math.max(1, cellPx - 1));
       ctx.restore();
-    }
-  }
-
-  function applyRuleText(ruleText) {
-    const result = callbacks.onApplyRule(ruleText);
-    if (result.valid) {
-      const normalized = result.normalized || ruleText.trim().toUpperCase();
-      dom.ruleCustomInput.value = normalized;
-      updateRuleHint(normalized);
-      setRuleFeedback(`Regra aplicada: ${normalized}`, 'valid');
-    } else {
-      setRuleFeedback(result.error || 'Regra inválida.', 'invalid');
     }
   }
 
@@ -350,8 +224,6 @@ export function createControls({
     }
   }
 
-  // Initialize initial descriptions
-  updateRuleHint('B3/S23');
   updatePatternDescription();
   updateCursorStyle();
 
@@ -367,24 +239,6 @@ export function createControls({
     callbacks.onSpeedChange(speed);
   });
 
-  dom.rulePresetSelect.addEventListener('change', () => {
-    const value = dom.rulePresetSelect.value;
-    if (value && value !== '__custom__') {
-      applyRuleText(value);
-    }
-  });
-
-  dom.btnApplyRule.addEventListener('click', () => {
-    applyRuleText(dom.ruleCustomInput.value);
-  });
-
-  dom.ruleCustomInput.addEventListener('keydown', (event) => {
-    if (event.key === 'Enter') {
-      event.preventDefault();
-      applyRuleText(dom.ruleCustomInput.value);
-    }
-  });
-
   dom.gridSizeSelect.addEventListener('change', () => {
     const nextSize = Number(dom.gridSizeSelect.value);
     if (Number.isInteger(nextSize) && nextSize > 0) {
@@ -394,27 +248,9 @@ export function createControls({
     }
   });
 
-  for (const button of dom.wrapButtons) {
-    button.addEventListener('click', () => {
-      const mode = button.dataset.wrap;
-      if (mode === 'toroidal' || mode === 'fixed') {
-        setWrapModeUI(mode);
-        callbacks.onWrapModeChange(mode);
-        renderOverlay();
-      }
-    });
-  }
-
-  for (const button of dom.toolButtons) {
-    button.addEventListener('click', () => {
-      setActiveTool(button.dataset.tool);
-    });
-  }
-
   dom.patternPresetSelect.addEventListener('change', () => {
     selectedPresetId = dom.patternPresetSelect.value;
     updatePatternDescription();
-    renderOverlay();
   });
 
   dom.btnCenterPreset.addEventListener('click', () => {
@@ -426,19 +262,8 @@ export function createControls({
     callbacks.onStampPreset(preset, center, center);
   });
 
-  dom.chkTrail.addEventListener('change', () => {
-    callbacks.onVisualOptionChange({ showTrail: dom.chkTrail.checked });
-  });
-
   dom.chkGrid.addEventListener('change', () => {
     callbacks.onVisualOptionChange({ showGrid: dom.chkGrid.checked });
-  });
-
-  dom.chkInvert.addEventListener('change', () => {
-    const invertColors = dom.chkInvert.checked;
-    document.body.classList.toggle('theme-inverted', invertColors);
-    callbacks.onVisualOptionChange({ invertColors });
-    renderOverlay();
   });
 
   dom.btnResetCamera.addEventListener('click', () => {
@@ -462,7 +287,7 @@ export function createControls({
     const wantsPan =
       event.button === 1 ||
       event.button === 2 ||
-      (event.button === 0 && (event.shiftKey || activeTool === 'pan'));
+      (event.button === 0 && event.shiftKey);
 
     if (wantsPan) {
       dragAction = 'pan';
@@ -478,24 +303,14 @@ export function createControls({
       return;
     }
 
-    if (activeTool === 'stamp') {
-      const preset = getPresetById(selectedPresetId);
-      const gridSize = getGridSize();
-      if (preset && isInsideGrid(cell.x, cell.y, gridSize)) {
-        callbacks.onStampPreset(preset, cell.x, cell.y);
-      }
-      renderOverlay();
-      return;
-    }
-
-    if (activeTool === 'draw' || activeTool === 'erase') {
-      dragAction = activeTool;
-      activePointerId = event.pointerId;
-      lastCell = cell;
-      canvas.setPointerCapture(event.pointerId);
-      paintStrokeSegment(cell, cell, activeTool === 'draw');
-      renderOverlay();
-    }
+    const gridSize = getGridSize();
+    const aliveNow = isInsideGrid(cell.x, cell.y, gridSize) && isCellAlive(cell.x, cell.y);
+    dragAction = aliveNow ? 'erase' : 'draw';
+    activePointerId = event.pointerId;
+    lastCell = cell;
+    canvas.setPointerCapture(event.pointerId);
+    paintStrokeSegment(cell, cell, !aliveNow);
+    renderOverlay();
   });
 
   canvas.addEventListener('pointermove', (event) => {

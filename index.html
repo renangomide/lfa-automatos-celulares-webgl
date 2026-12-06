@@ -50,77 +50,20 @@
           </div>
         </section>
 
-        <section class="panel-section" aria-labelledby="secAutomato">
-          <h2 id="secAutomato">Autômato</h2>
-
-          <div class="field-group">
-            <label for="rulePresetSelect">Regra (Preset)</label>
-            <select id="rulePresetSelect"></select>
-            <p id="ruleDescription" class="field-hint"></p>
-          </div>
-
-          <div class="field-group">
-            <label for="ruleCustomInput">Regra Customizada (B/S)</label>
-            <div class="input-row">
-              <input
-                type="text"
-                id="ruleCustomInput"
-                class="mono-input"
-                value="B3/S23"
-                placeholder="Ex: B3/S23"
-                autocomplete="off"
-                spellcheck="false"
-              />
-              <button type="button" id="btnApplyRule" class="btn">Aplicar</button>
-            </div>
-            <p id="ruleFeedback" class="validation-msg" role="status" aria-live="polite"></p>
-          </div>
+        <section class="panel-section" aria-labelledby="secGradePresets">
+          <h2 id="secGradePresets">Grade &amp; Presets</h2>
 
           <div class="field-group">
             <label for="gridSizeSelect">Tamanho da Grade</label>
             <select id="gridSizeSelect">
+              <option value="16">16 × 16</option>
+              <option value="32">32 × 32</option>
+              <option value="64" selected>64 × 64</option>
               <option value="128">128 × 128</option>
-              <option value="256" selected>256 × 256</option>
+              <option value="256">256 × 256</option>
               <option value="512">512 × 512</option>
               <option value="1024">1024 × 1024</option>
             </select>
-          </div>
-
-          <div class="field-group">
-            <span class="field-label" id="wrapModeLabel">Fronteira</span>
-            <div class="segmented-2" role="group" aria-labelledby="wrapModeLabel">
-              <button type="button" class="btn btn-segment is-active" data-wrap="toroidal" aria-pressed="true">
-                Toroidal
-              </button>
-              <button type="button" class="btn btn-segment" data-wrap="fixed" aria-pressed="false">
-                Fixa
-              </button>
-            </div>
-          </div>
-        </section>
-
-        <section class="panel-section" aria-labelledby="secFerramentas">
-          <h2 id="secFerramentas">Ferramentas &amp; Presets</h2>
-
-          <div class="field-group">
-            <span class="field-label" id="toolModeLabel">Modo do Cursor</span>
-            <div class="segmented-grid-2" role="group" aria-labelledby="toolModeLabel">
-              <button type="button" class="btn btn-segment is-active" data-tool="draw" aria-pressed="true">
-                Desenhar
-              </button>
-              <button type="button" class="btn btn-segment" data-tool="erase" aria-pressed="false">
-                Apagar
-              </button>
-              <button type="button" class="btn btn-segment" data-tool="pan" aria-pressed="false">
-                Mover
-              </button>
-              <button type="button" class="btn btn-segment" data-tool="stamp" aria-pressed="false">
-                Carimbar Preset
-              </button>
-            </div>
-            <p id="toolStatusHint" class="field-hint">
-              Arraste com botão direito/meio ou <kbd>Shift</kbd>+arraste para mover; roda do mouse faz zoom.
-            </p>
           </div>
 
           <div class="field-group">
@@ -130,8 +73,12 @@
           </div>
 
           <button type="button" id="btnCenterPreset" class="btn btn-full">
-            Centralizar Preset
+            Inserir no Centro
           </button>
+
+          <p class="field-hint">
+            Clique esquerdo: desenhar/apagar · Botão direito ou <kbd>Shift</kbd>+arraste: mover · Roda: zoom.
+          </p>
         </section>
 
         <section class="panel-section" aria-labelledby="secVisualizacao">
@@ -139,16 +86,8 @@
 
           <div class="checkbox-stack">
             <label class="checkbox-row">
-              <input type="checkbox" id="chkTrail" />
-              <span>Rastro de células</span>
-            </label>
-            <label class="checkbox-row">
-              <input type="checkbox" id="chkGrid" />
+              <input type="checkbox" id="chkGrid" checked />
               <span>Linhas de grade</span>
-            </label>
-            <label class="checkbox-row">
-              <input type="checkbox" id="chkInvert" />
-              <span>Inverter cores (P&amp;B)</span>
             </label>
           </div>
 
@@ -199,7 +138,7 @@
         </div>
         <div class="hud-item">
           <span class="hud-label">Grade</span>
-          <span class="hud-value" id="hudGrid">256×256</span>
+          <span class="hud-value" id="hudGrid">64×64</span>
         </div>
         <div class="hud-item hud-item-cursor">
           <span class="hud-label">Cursor</span>

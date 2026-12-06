@@ -95,6 +95,7 @@ export class WebGLAutomatonEngine {
   #wrapMode = 'toroidal';
   #trailDecay = 0.08;
   #readBuffer = null;
+  #pixelBuffer = new Uint8Array(4);
   #disposed = false;
 
   /**
@@ -569,6 +570,30 @@ export class WebGLAutomatonEngine {
       }
     }
     return count;
+  }
+
+  /**
+   * Verifica se a célula em `(x, y)` está viva lendo o pixel correspondente no FBO ativo.
+   * Retorna `false` para coordenadas fora de `[0, gridSize - 1]`.
+   *
+   * @param {number} x
+   * @param {number} y
+   * @returns {boolean}
+   */
+  isCellAlive(x, y) {
+    this.#assertNotDisposed();
+    const cx = Math.floor(x);
+    const cy = Math.floor(y);
+    if (!Number.isFinite(cx) || !Number.isFinite(cy) || cx < 0 || cx >= this.#gridSize || cy < 0 || cy >= this.#gridSize) {
+      return false;
+    }
+
+    const gl = this.#gl;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.#fbos[this.#activeIndex]);
+    gl.readPixels(cx, cy, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, this.#pixelBuffer);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+
+    return this.#pixelBuffer[0] > 127;
   }
 
   /**
