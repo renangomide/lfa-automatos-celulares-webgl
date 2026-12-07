@@ -6,9 +6,9 @@ Implementação prática do **Tema 2** da disciplina **DCC063 — Linguagens For
 
 | Nome completo | Matrícula |
 | :--- | :--- |
-| _Integrante 1_ | _000000000_ |
-| _Integrante 2_ | _000000000_ |
-| _Integrante 3_ | _000000000_ |
+| Renan Gomide | 201965187AB |
+| Pedro Alexandre | 202065173AB |
+| Daniel Thielman | 202165020AB |
 
 ---
 
